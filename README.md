@@ -143,13 +143,13 @@ The root `vercel.json` sets the web app's security headers. Its Content-Security
 ### Tests
 
 ```bash
-# Backend: 255 tests (pytest)
+# Backend: 259 tests (pytest)
 cd backend && .venv\Scripts\python -m pytest tests -q
 
 # Frontend: 8 unit tests (node --test, no extra dependency): CSV export and the offline queue
 cd frontend && npm test
 
-# End to end: 20 scenarios on a desktop and a phone viewport (Playwright, against a local build of the demo)
+# End to end: 21 scenarios on a desktop and a phone viewport (Playwright, against a local build of the demo)
 npm install && npx playwright install chromium && npm run e2e
 ```
 

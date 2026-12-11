@@ -7,6 +7,8 @@ All notable changes to FlowTrack are documented here. Dates follow the commits w
 Fixes from a review of the AI pipeline, the demo and the repository.
 
 ### Changed
+- **"Review now" opens only the imported file** — after an import, the review queue shows only the transactions from that file ("2 transactions to review from this import") instead of everything left to review. Each import gets an `import_batch_id`: `POST /transactions/bulk` returns it as `batch_id`, and `GET /transactions` accepts `import_batch_id`. The demo does the same
+- **Review queue footer** — next to "Mark 2 as reviewed" it now says how many still have no category ("7 still have no category. Choose one in each row."), instead of "Pick a category for 7 transactions to mark them all". An empty queue says "Nothing left to review"
 - **AI confidence comes from the model** — the categorization worker asks Claude Haiku for structured output (a forced `categorize` tool call with the category and a 0–1 confidence) and validates it: a category outside the user's list leaves the transaction uncategorized, and a missing or out-of-range confidence is stored as 0. Before, every AI category was stored with a fixed 0.85, so none of them reached **To review**; now anything below 0.85 does, and only answers at or above 0.85 enter the merchant cache
 - **Monthly summary in the interface language** — the app sends `language` (`pt` or `en`) and the API writes the summary, and its plain-numbers fallback, in that language, with one cache entry per language. The response says whether the text came from Claude or from the fallback (`source`), and the card says so
 - **The demo says the AI is simulated** — the summary card reads "Sample summary — in the full version, written by Claude Haiku", the demo banner mentions the simulated AI, and the AI badge's tooltip says the demo uses local rules with example confidences
@@ -20,9 +22,10 @@ Fixes from a review of the AI pipeline, the demo and the repository.
 - **Recurring transactions and the balance** — `POST /internal/generate-recurring` wrote the transaction and then the balance in a separate call, and a failed balance write left the transaction behind. Both now go through the SQL function `create_transaction_with_balance`, in one database transaction
 
 ### Tests and CI
+- End to end: 21 scenarios on a desktop and a phone viewport (42 Playwright runs); the new one imports a statement and reviews only that file
 - PDF readers: `detect_bank`, each of the seven readers and the Mercado Pago font fix, with synthetic statement text (`backend/tests/parsers/test_pdf_parser.py`)
 - Backend lint: ruff (pinned to 0.17.4) runs before pytest in the backend job, with the default rules and the settings in `backend/ruff.toml`
-- Backend: 255 tests (185 before); frontend: 8 unit tests with `node --test`, without new dependencies (`npm test` in `frontend/`)
+- Backend: 259 tests (185 before); frontend: 8 unit tests with `node --test`, without new dependencies (`npm test` in `frontend/`)
 - Lighthouse assertions now fail the build for accessibility and best practices (≥ 0.95) and SEO (≥ 0.6). The last three Lighthouse runs on `main` (2026-10-15) scored 1, 1 and 0.66 on those (the SEO score is held down by the "is-crawlable" audit)
 - Performance stays a warning (≥ 0.85), measured as the median of three runs: on the shared CI runner a single run went from 0.91–0.92 to 0.79 on 2026-10-19 with no change in the app
 - The duplicated `compileall` job is gone (pytest already covers the app; `demo_seed.py` keeps a syntax check); the contrast script runs after the E2E tests
