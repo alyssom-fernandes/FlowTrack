@@ -95,6 +95,7 @@ export interface TransactionFilters {
   search?: string
   tag?: string
   needs_review?: boolean
+  import_batch_id?: string
   page?: number
   page_size?: number
 }

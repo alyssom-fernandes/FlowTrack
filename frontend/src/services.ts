@@ -207,7 +207,7 @@ export const transactionsService = {
     const { data } = await api.post('/api/v1/category-rules', { description, category_id: categoryId })
     return data
   },
-  async bulkCreate(accountId: string, transactions: ParsedTransaction[]): Promise<{ imported: number; skipped: number; total: number }> {
+  async bulkCreate(accountId: string, transactions: ParsedTransaction[]): Promise<{ imported: number; skipped: number; total: number; batch_id?: string | null }> {
     const { data } = await api.post('/api/v1/transactions/bulk', { account_id: accountId, transactions })
     return data
   },

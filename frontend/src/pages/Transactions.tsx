@@ -125,6 +125,7 @@ export function Transactions() {
 
   // ── A revisar: sem categoria ou IA com pouca confiança ──
   const reviewing = filters.review === '1'
+  const leaveReview = () => updateFilters({ review: '', batch: '' })
   const reviewCount = all ? (reviewing ? all.length : all.filter(needsReview).length) : null
   // Confirmáveis: as que têm categoria de verdade ("Outros" dado pela IA conta como sem categoria)
   const confirmable = reviewing && all ? all.filter(tx => shownCategory(tx, categories)) : []
@@ -267,9 +268,16 @@ export function Transactions() {
     ? t('transactions.actions.exportScopeN', { count: list.total, period: period.phrase })
     : t('transactions.actions.exportScope')
 
+  // Fila de revisão vazia (só com a revisão ligada) é trabalho terminado, não busca sem resultado
+  const reviewDone = reviewing && ready && list.total === 0 && !filters.search.trim() && activeFilterCount(filters) === 1
   // Lista vazia com filtro: o texto diz o que foi buscado e em que período, e a ação resolve o caso
   const noResults = () => {
     const term = filters.search.trim()
+    if (reviewDone) {
+      return <EmptyState tone="done" title={t('transactions.review.doneTitle')}
+        description={filters.batch ? t('transactions.review.doneImport') : t('transactions.review.doneText', { period: period.phrase }).replace(/\.\.$/, '.')}
+        action={<Button variant="secondary" onClick={leaveReview}>{t('transactions.list.seeAll')}</Button>} />
+    }
     const others = activeFilterCount(filters) - (filters.category_id ? 1 : 0)
     if (filters.category_id === NO_CATEGORY && !term && others === 0) {
       // Nenhuma sem categoria é boa notícia (o "..": período que termina em abreviação, como "out.")
@@ -326,14 +334,14 @@ export function Transactions() {
           <FilterBar filters={filters} onChange={updateFilters} onClear={clearFilters} accounts={accounts} categories={categories} tags={tags} />
           <MonthNav filters={filters} onChange={updateFilters} />
           {list.total > 0 && !reviewing && <SummaryStrip data={all} categories={categories} onReview={() => updateFilters({ review: '1' })} />}
-          {reviewing ? (
+          {reviewing && !reviewDone ? (
             <div className="tx-review" role="status">
               <span className="tx-review__icon" aria-hidden><Icon name="sparkle" size={16} /></span>
               <div className="tx-review__text">
-                <strong>{t('transactions.review.title', { count: reviewCount ?? 0 })}</strong>
+                <strong>{t(filters.batch ? 'transactions.review.titleImport' : 'transactions.review.title', { count: reviewCount ?? 0 })}</strong>
                 <span>{t('transactions.review.text')}</span>
               </div>
-              <Button variant="ghost" size="sm" icon="close" className="tx-review__exit" aria-label={t('transactions.review.exit')} onClick={() => updateFilters({ review: '' })}>{t('transactions.review.exit')}</Button>
+              <Button variant="ghost" size="sm" icon="close" className="tx-review__exit" aria-label={t('transactions.review.exit')} onClick={leaveReview}>{t('transactions.review.exit')}</Button>
             </div>
           ) : null}
           <div ref={listTop} className="tx-anchor" />
@@ -365,7 +373,7 @@ export function Transactions() {
           : t('transactions.delete.message', { name: deleting.description, date: formatDate(deleting.transaction_date), amount: formatCurrency(Math.abs(deleting.amount)) }))} />
       <ImportModal open={importing} onClose={closeImport} accounts={accounts} categories={categories} defaultAccountId={filters.account_id}
         onImported={() => { setPage(1); setReload(n => n + 1) }}
-        onReview={() => { closeImport(); setFiltersState({ ...DEFAULT_FILTERS, period: '', review: '1' }); setPage(1) }} />
+        onReview={batchId => { closeImport(); setFiltersState({ ...DEFAULT_FILTERS, period: '', review: '1', batch: batchId ?? '' }); setPage(1) }} />
     </Page>
   )
 }

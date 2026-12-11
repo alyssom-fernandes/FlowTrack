@@ -22,9 +22,10 @@ export interface Filters {
   end_date: string
   tag: string
   review: string   // '1' = só as que pedem revisão (sem categoria ou IA com pouca confiança)
+  batch: string    // lote de uma importação: com a revisão ligada, só as daquele arquivo ("Revisar agora")
 }
 
-export const EMPTY_FILTERS: Filters = { search: '', account_id: '', category_id: '', type: '', period: '', start_date: '', end_date: '', tag: '', review: '' }
+export const EMPTY_FILTERS: Filters = { search: '', account_id: '', category_id: '', type: '', period: '', start_date: '', end_date: '', tag: '', review: '', batch: '' }
 
 export const PAGE_SIZE = 25
 
@@ -85,6 +86,7 @@ export function toQuery(f: Filters): TransactionFilters {
   if (f.type) q.type = f.type
   if (f.tag) q.tag = f.tag
   if (f.review) q.needs_review = true
+  if (f.review && f.batch) q.import_batch_id = f.batch
   if (start) q.start_date = start
   if (end) q.end_date = end
   return q
@@ -222,7 +224,7 @@ export function parseTags(raw: string): string[] {
 }
 
 // Filtros na URL: dá para voltar, recarregar e criar links para a tela
-const URL_KEYS: (keyof Filters)[] = ['search', 'account_id', 'category_id', 'type', 'period', 'start_date', 'end_date', 'tag', 'review']
+const URL_KEYS: (keyof Filters)[] = ['search', 'account_id', 'category_id', 'type', 'period', 'start_date', 'end_date', 'tag', 'review', 'batch']
 
 export function filtersFromParams(p: URLSearchParams): Filters {
   const f = { ...EMPTY_FILTERS }
@@ -231,6 +233,8 @@ export function filtersFromParams(p: URLSearchParams): Filters {
     if (v) (f as Record<string, string>)[k] = v
   }
   if (!PERIODS.includes(f.period)) f.period = ''
+  // O lote só vale dentro da revisão
+  if (!f.review) f.batch = ''
   // Datas soltas na URL viram período personalizado
   if (!f.period && (f.start_date || f.end_date)) f.period = 'custom'
   // Sem nenhum filtro no endereço, a tela abre no mês corrente (navegação por mês)

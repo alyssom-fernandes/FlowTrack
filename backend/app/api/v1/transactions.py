@@ -44,12 +44,14 @@ async def list_transactions(
     type: str | None = Query(None), search: str | None = Query(None),
     tag: str | None = Query(None),
     needs_review: bool = Query(False, description="Só as sem categoria ou categorizadas pela IA com pouca confiança"),
+    import_batch_id: uuid.UUID | None = Query(None, description="Só as de uma importação (o batch_id que /transactions/bulk devolve)"),
     page: int = Query(default=1, ge=1), page_size: int = Query(default=50, ge=1, le=500),
     user_id: str = Depends(get_current_user_id),
 ):
     try:
         q = get_supabase().table("transactions").select("*", count="exact").eq("user_id", user_id)
         if needs_review: q = q.neq("type", "transfer").or_(NEEDS_REVIEW_FILTER)
+        if import_batch_id: q = q.eq("import_batch_id", str(import_batch_id))
         if account_id: q = q.eq("account_id", account_id)
         if category_id: q = q.eq("category_id", category_id)
         if start_date: q = q.gte("transaction_date", str(start_date))
@@ -197,6 +199,8 @@ async def bulk_create_transactions(request: Request, payload: BulkTransactionCre
     for cat_id in {tx.category_id for tx in payload.transactions if tx.category_id}:
         _require_category(sb, user_id, cat_id)
     is_demo = sb.table('demo_users').select('user_id').eq('user_id', user_id).limit(1).execute()
+    # Um lote por importação: o "Revisar agora" abre a fila só com as transações deste arquivo
+    batch_id = str(uuid.uuid4())
     imported = skipped = 0
     balance_delta = 0.0
     for tx in payload.transactions:
@@ -212,6 +216,7 @@ async def bulk_create_transactions(request: Request, payload: BulkTransactionCre
                 'transaction_date': tx_date,
                 'type': tx.type,
                 'sync_status': 'synced',
+                'import_batch_id': batch_id,
                 'dedup_hash': dedup_hash(payload.account_id, tx_date, tx.amount, desc_norm),
             }
             if tx.category_id:
@@ -229,7 +234,8 @@ async def bulk_create_transactions(request: Request, payload: BulkTransactionCre
                 logger.warning("bulk_import_row_failed", error=str(e))
     if imported > 0:
         _adjust_account_balance(sb, user_id, payload.account_id, balance_delta)
-    return {'imported': imported, 'skipped': skipped, 'total': len(payload.transactions)}
+    return {'imported': imported, 'skipped': skipped, 'total': len(payload.transactions),
+            'batch_id': batch_id if imported else None}
 
 
 @router.post("/category-rules", tags=["Transactions"])
