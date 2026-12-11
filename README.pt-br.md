@@ -143,13 +143,13 @@ O `vercel.json` da raiz define os headers de segurança do site. A Content-Secur
 ### Testes
 
 ```bash
-# Backend: 255 testes (pytest)
+# Backend: 259 testes (pytest)
 cd backend && .venv\Scripts\python -m pytest tests -q
 
 # Frontend: 8 testes de unidade (node --test, sem dependência extra): exportação CSV e fila offline
 cd frontend && npm test
 
-# Ponta a ponta: 20 cenários, no computador e no celular (Playwright, contra um build local da demonstração)
+# Ponta a ponta: 21 cenários, no computador e no celular (Playwright, contra um build local da demonstração)
 npm install && npx playwright install chromium && npm run e2e
 ```
 

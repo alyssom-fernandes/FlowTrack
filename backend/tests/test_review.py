@@ -70,6 +70,27 @@ class TestNeedsReview:
             assert c.get("/api/v1/transactions").json()["total"] == 2
 
 
+class TestReviewOneImport:
+    """"Revisar agora", depois de importar: a fila mostra só as transações daquele arquivo."""
+    BATCH = "6f1c1a52-3c1e-4c55-9a43-2f0d5e9b7a10"
+
+    def test_review_filtered_by_import_batch(self):
+        rows = [
+            tx("desta-importacao", -10, import_batch_id=self.BATCH),
+            tx("desta-ja-categorizada", -15, import_batch_id=self.BATCH, category_id=CAT_FOOD, categorized_by="manual", confidence_score=1.0),
+            tx("de-outra-importacao", -20, import_batch_id="0b9f4a7e-1d2c-4e3f-8a9b-7c6d5e4f3a2b"),
+            tx("lancada-a-mao", -30),
+        ]
+        with api(base_tables(rows)) as (c, _):
+            body = c.get(f"/api/v1/transactions?needs_review=true&import_batch_id={self.BATCH}").json()
+        assert [t["id"] for t in body["transactions"]] == ["desta-importacao"]
+        assert body["total"] == 1
+
+    def test_invalid_batch_is_422(self):
+        with api(base_tables()) as (c, _):
+            assert c.get("/api/v1/transactions?import_batch_id=nao-e-uuid").status_code == 422
+
+
 class TestImportSuggestion:
     def test_ofx_preview_suggests_category_from_rules(self):
         files = {"file": ("extrato.ofx", OFX_WITH_CLOSE_TAGS, "application/x-ofx")}
@@ -113,6 +134,19 @@ class TestBulkWithCategory:
             r = c.post("/api/v1/transactions/bulk", json={"account_id": ACC, "transactions": [self.item(category_id=CAT_OTHER_USER)]})
             assert r.status_code == 404
             assert db.rows("transactions") == []
+
+    def test_each_import_gets_its_own_batch(self):
+        with api(base_tables()) as (c, db):
+            first = c.post("/api/v1/transactions/bulk", json={"account_id": ACC, "transactions": [self.item(), self.item(description="Pix", amount=-80.0)]}).json()
+            second = c.post("/api/v1/transactions/bulk", json={"account_id": ACC, "transactions": [self.item(description="Farmácia", amount=-12.5)]}).json()
+            saved = {t["description"]: t["import_batch_id"] for t in db.rows("transactions")}
+        assert first["batch_id"] and second["batch_id"] and first["batch_id"] != second["batch_id"]
+        assert saved == {"Mercado": first["batch_id"], "Pix": first["batch_id"], "Farmácia": second["batch_id"]}
+
+    def test_nothing_imported_returns_no_batch(self):
+        with api(base_tables()) as (c, _):
+            body = c.post("/api/v1/transactions/bulk", json={"account_id": ACC, "transactions": []}).json()
+        assert body["imported"] == 0 and body["batch_id"] is None
 
     def test_ai_is_not_accepted_as_origin(self):
         with api(base_tables()) as (c, _):

@@ -161,6 +161,7 @@ route('GET', '/transactions', ({ params }) => {
   if (p('search')) { const q = p('search').toLowerCase(); txs = txs.filter(t => t.description.toLowerCase().includes(q)) }
   if (p('tag')) txs = txs.filter(t => (t.tags || []).includes(p('tag')))
   if (p('needs_review') === 'true') txs = txs.filter(needsReview)
+  if (p('import_batch_id')) txs = txs.filter(t => t.import_batch_id === p('import_batch_id'))
   txs.sort((a, b) => (a.transaction_date === b.transaction_date ? b.created_at.localeCompare(a.created_at) : b.transaction_date.localeCompare(a.transaction_date)))
   const page = Math.max(1, Number(p('page') || 1))
   const size = Math.min(500, Math.max(1, Number(p('page_size') || 50)))
@@ -269,15 +270,18 @@ route('POST', '/transactions/bulk', ({ body }) => {
   const d = loadDb()
   // Mesma conferência da API: a categoria escolhida na revisão tem de existir
   for (const t of b.transactions || []) if (t.category_id && !d.categories.some(c => c.id === t.category_id)) throw new DemoHttpError(404, 'Category not found')
+  // Um lote por importação, como na API: o "Revisar agora" abre a fila só com as deste arquivo
+  const batch = newId('batch')
   let imported = 0, skipped = 0
   for (const t of b.transactions || []) {
     try {
       const tx = insertTransaction({ ...t, account_id: b.account_id }, { audit: false })
       if (t.category_id) Object.assign(tx, { categorized_by: t.categorized_by || 'manual', confidence_score: t.categorized_by === 'rule' && t.confidence_score !== undefined ? t.confidence_score : 1 })
+      tx.import_batch_id = batch
       imported++
     } catch { skipped++ }
   }
-  return { imported, skipped, total: (b.transactions || []).length }
+  return { imported, skipped, total: (b.transactions || []).length, batch_id: imported ? batch : null }
 })
 
 // "Aplicar sempre": grava a regra e aplica nas transações com a mesma descrição que não foram escolhidas à mão

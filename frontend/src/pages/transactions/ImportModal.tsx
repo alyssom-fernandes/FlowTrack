@@ -17,7 +17,7 @@ type Source = { kind: 'pdf' | 'ofx' | 'csv'; bank?: string; files: string[] }
 
 // categoryId: a categoria que vai ser gravada ('' = sem); suggestedId/confidence: o que as regras sugeriram
 interface PreviewRow { key: string; selected: boolean; date: string; description: string; amountStr: string; categoryId: string; suggestedId?: string; confidence?: number }
-interface Result { imported: number; skipped: number; account: string; categorized: number; pending: number }
+interface Result { imported: number; skipped: number; account: string; categorized: number; pending: number; batchId?: string }
 
 const STEP_INDEX: Record<Step, number> = { choose: 0, reading: 0, review: 1, csv: 1, importing: 1, done: 2 }
 const SOURCE_ICON: Record<Source['kind'], IconName> = { pdf: 'fileText', ofx: 'file', csv: 'table' }
@@ -61,7 +61,7 @@ export function ImportModal({ open, onClose, accounts, categories, defaultAccoun
   categories: Category[]
   defaultAccountId?: string
   onImported: () => void
-  onReview?: () => void   // "Revisar agora": abre Transações no modo A revisar
+  onReview?: (batchId?: string) => void   // "Revisar agora": abre Transações no modo A revisar, só com o lote desta importação
 }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
@@ -200,7 +200,7 @@ export function ImportModal({ open, onClose, accounts, categories, defaultAccoun
       const res = await transactionsService.bulkCreate(accountId, list)
       const categorized = list.filter(tx => tx.category_id).length
       setResult({ imported: res.imported, skipped: res.skipped, account: accounts.find(a => a.id === accountId)?.name || '',
-        categorized: Math.min(categorized, res.imported), pending: Math.max(0, res.imported - categorized) })
+        categorized: Math.min(categorized, res.imported), pending: Math.max(0, res.imported - categorized), batchId: res.batch_id || undefined })
       setStep('done')
       if (res.imported > 0) onImported()
     } catch {
@@ -428,7 +428,7 @@ export function ImportModal({ open, onClose, accounts, categories, defaultAccoun
     footer = <>
       <Button variant="secondary" icon="upload" onClick={reset}>{t('transactions.import.done.again')}</Button>
       {!none && result.pending > 0 && onReview
-        ? <Button icon="sparkle" onClick={onReview}>{t('transactions.import.done.review')}</Button>
+        ? <Button icon="sparkle" onClick={() => onReview(result.batchId)}>{t('transactions.import.done.review')}</Button>
         : <Button onClick={onClose}>{t('transactions.import.done.view')}</Button>}
     </>
   }
