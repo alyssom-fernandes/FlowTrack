@@ -1,8 +1,10 @@
 # FlowTrack
 
+**Demonstração: [flowtrack-afn.vercel.app](https://flowtrack-afn.vercel.app)** (sem cadastro, dados fictícios) · [Estudo de caso](https://alyssom-fernandes.github.io/portfolio/projetos/flowtrack/) no meu portfólio · [Read in English](README.md)
+
 ![FlowTrack: o painel no computador e no celular](docs/telas/capa-pt.png)
 
-O FlowTrack é um app de finanças pessoais. Ele lê extratos do banco (PDF, OFX ou CSV), categoriza cada gasto com IA e transforma o mês em orçamentos, metas, projeção de saldo e relatórios que dá para exportar. Tem backend em FastAPI sobre o Supabase, frontend em React e uma demonstração que roda inteira no navegador, para qualquer pessoa experimentar sem cadastro.
+O FlowTrack é um app de finanças pessoais. Ele lê extratos do banco (PDF, OFX ou CSV), categoriza cada gasto em três camadas (regras fixas para estabelecimentos conhecidos, o cache de estabelecimentos do usuário e o Claude Haiku só para o que sobra) e transforma o mês em orçamentos, metas, projeção de saldo e relatórios que dá para exportar. Tem backend em FastAPI sobre o Supabase, frontend em React e uma demonstração que roda inteira no navegador, com a IA simulada, para qualquer pessoa experimentar sem cadastro.
 
 [![Testes do backend](https://github.com/alyssom-fernandes/FlowTrack/actions/workflows/test.yml/badge.svg)](https://github.com/alyssom-fernandes/FlowTrack/actions/workflows/test.yml)
 [![Testes E2E](https://github.com/alyssom-fernandes/FlowTrack/actions/workflows/e2e.yml/badge.svg)](https://github.com/alyssom-fernandes/FlowTrack/actions/workflows/e2e.yml)
@@ -12,9 +14,7 @@ O FlowTrack é um app de finanças pessoais. Ele lê extratos do banco (PDF, OFX
 ![Tema](https://img.shields.io/badge/tema-claro_e_escuro-9D2449?style=flat-square)
 ![Licença](https://img.shields.io/badge/licen%C3%A7a-MIT-blue?style=flat-square)
 
-**Demonstração: [flowtrack-afn.vercel.app](https://flowtrack-afn.vercel.app)** · Este README também está em [inglês](README.md).
-
-**Estudo de caso:** [como foi construído e por quê, com links para o código](https://alyssom-fernandes.github.io/portfolio/projetos/flowtrack/) no meu portfólio.
+**Qualidade:** 259 testes de backend (pytest), 8 testes de unidade no frontend e 21 cenários de ponta a ponta no computador e no celular (42 execuções no Playwright), todos a cada push. O backend passa pelo ruff, e as decisões de arquitetura estão em [`docs/adr`](docs/adr).
 
 ## Em 30 segundos
 
@@ -30,11 +30,11 @@ Na demonstração, a IA é simulada: as categorias vêm de regras locais com con
 
 Capturadas da demonstração.
 
-| Dashboard, tema escuro | Transações, tema claro |
+| Importação de extrato, tema escuro | Transações, tema claro |
 |---|---|
-| ![Dashboard no tema escuro: o fluxo do dinheiro do mês, das receitas às categorias, quanto ainda dá para gastar e os alertas](docs/telas/pt/dashboard-escuro.png) | ![Transações no tema claro, agrupadas por dia, com selos de categorização por IA](docs/telas/pt/transacoes-claro.png) |
-| **Relatórios, tema claro** | **Importação de extrato, tema escuro** |
-| ![Relatórios no tema claro: a sobra do período e para onde foi o dinheiro, das fontes de renda às categorias](docs/telas/pt/relatorios-claro.png) | ![Pré-visualização de um extrato em PDF, com a categoria sugerida e a confiança em cada lançamento](docs/telas/pt/importacao-escuro.png) |
+| ![Pré-visualização de um extrato em PDF, com a categoria sugerida e a confiança em cada lançamento](docs/telas/pt/importacao-escuro.png) | ![Transações no tema claro, agrupadas por dia, com selos de categorização por IA](docs/telas/pt/transacoes-claro.png) |
+| **Dashboard, tema escuro** | **Relatórios, tema claro** |
+| ![Dashboard no tema escuro: o fluxo do dinheiro do mês, das receitas às categorias, quanto ainda dá para gastar e os alertas](docs/telas/pt/dashboard-escuro.png) | ![Relatórios no tema claro: a sobra do período e para onde foi o dinheiro, das fontes de renda às categorias](docs/telas/pt/relatorios-claro.png) |
 | **Orçamentos, tema escuro** | **Entrada, com a demonstração em primeiro lugar** |
 | ![Orçamentos do mês por categoria, medidos pelo ritmo do mês, com uma situação por linha](docs/telas/pt/orcamentos-escuro.png) | ![Tela de entrada com uma prévia viva do produto](docs/telas/pt/entrada-escuro.png) |
 
@@ -46,7 +46,7 @@ Capturadas da demonstração.
 
 ## Funcionalidades
 
-- **Importação de extratos.** PDF do Nubank, Sicredi, Mercado Pago e Will Bank, OFX de qualquer banco e CSV com mapeamento de colunas. Toda importação passa por uma pré-visualização antes de salvar; os lançamentos de PDF e OFX já vêm com uma categoria sugerida (regras fixas, sem IA) que dá para trocar, e duplicadas são ignoradas.
+- **Importação de extratos.** PDF de quatro bancos brasileiros (Nubank, Sicredi, Mercado Pago e Will Bank), OFX de qualquer banco e CSV com mapeamento de colunas. Toda importação passa por uma pré-visualização antes de salvar; os lançamentos de PDF e OFX já vêm com uma categoria sugerida (regras fixas, sem IA) que dá para trocar, e duplicadas são ignoradas.
 - **Categorização por IA em três camadas.** Primeiro regras fixas para estabelecimentos conhecidos, depois o cache por estabelecimento de cada pessoa e, para o que sobra, o Claude Haiku. Cada transação mostra como foi categorizada e com que confiança; o que fica sem categoria ou abaixo de 85% de confiança vai para **A revisar**.
 - **Dashboard.** O fluxo do dinheiro no mês (as receitas divididas nas categorias de gasto e o que sobrou), comparado aos mesmos dias do mês anterior; quanto ainda dá para gastar no ritmo dos orçamentos; projeção de saldo de 30 dias a partir de recorrentes e parcelas; patrimônio em 12 meses; os orçamentos que pedem atenção primeiro; avisos agrupados por assunto, cada um com uma ação; e um resumo curto do mês escrito por IA. Os valores podem ser ocultados com um clique.
 - **Transações.** Mês a mês, agrupadas por dia, com total do dia, busca e filtros em chips (conta, categoria, tipo, tag, período), parcelas ("5/10"), recorrentes, tags, transferências entre contas, categorização direto na lista e o modo **A revisar**. Cada categoria tem a mesma cor em todas as telas e nas exportações.
@@ -82,7 +82,7 @@ graph LR
   Worker --> IA
 ```
 
-- **A demonstração não precisa de servidor.** No modo demonstração o Axios troca o transporte por uma implementação em memória da mesma API, com as mesmas regras (saldos, metas, orçamentos, alertas, projeções, desfazer). A demonstração pública não cai porque um banco gratuito entrou em pausa. Veja o [ADR 0006](docs/adr/0006-in-browser-demo.md).
+- **A demonstração não precisa de servidor.** No modo demonstração o Axios troca o transporte por uma implementação em memória da mesma API, com as mesmas regras (saldos, metas, orçamentos, alertas, projeções, desfazer). A demonstração pública não depende de backend nem de banco publicados, então nunca espera um banco gratuito acordar. Veja o [ADR 0006](docs/adr/0006-in-browser-demo.md).
 - **Sem framework de interface.** O design system é feito de tokens CSS e um conjunto pequeno de componentes (`frontend/src/components`); todos os gráficos são SVG desenhados à mão, com cores conferidas para daltonismo.
 - **Segurança.** A API valida o JWT do Supabase por conta própria (algoritmos fixos, audiência e validade) e confere o dono de toda conta e categoria antes de gravar; o Row Level Security deixa o acesso direto ao banco só de leitura; o site tem Content-Security-Policy sem scripts inline; os limites de requisição contam por usuário. Detalhes na [SECURITY.md](SECURITY.md).
 - **Exportação sem dependências pesadas.** O gerador de Excel tem cerca de 200 linhas (`.xlsx` de verdade, com formatos, cabeçalho congelado e filtros); o PDF é desenhado com jsPDF, carregado só quando alguém exporta.
@@ -143,13 +143,13 @@ O `vercel.json` da raiz define os headers de segurança do site. A Content-Secur
 ### Testes
 
 ```bash
-# Backend: 259 testes (pytest)
-cd backend && .venv\Scripts\python -m pytest tests -q
+# Backend: 259 testes (pytest), com o ambiente virtual do passo 3 ativado
+cd backend && python -m pytest tests -q
 
 # Frontend: 8 testes de unidade (node --test, sem dependência extra): exportação CSV e fila offline
 cd frontend && npm test
 
-# Ponta a ponta: 21 cenários, no computador e no celular (Playwright, contra um build local da demonstração)
+# Ponta a ponta: 21 cenários, no computador e no celular, 42 execuções (Playwright, contra um build local da demonstração)
 npm install && npx playwright install chromium && npm run e2e
 ```
 

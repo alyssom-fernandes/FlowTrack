@@ -1,8 +1,10 @@
 # FlowTrack
 
+**Live demo: [flowtrack-afn.vercel.app](https://flowtrack-afn.vercel.app)** (no sign-up, fictitious data) · [Case study](https://alyssom-fernandes.github.io/portfolio/en/projetos/flowtrack/) on my portfolio · [Leia em português](README.pt-br.md)
+
 ![FlowTrack: the dashboard on a computer and on a phone](docs/telas/capa.png)
 
-FlowTrack is a personal finance app. It reads bank statements (PDF, OFX or CSV), categorizes every expense with AI and turns the month into budgets, goals, a cash-flow projection and reports you can export. It has a FastAPI backend on Supabase, a React frontend, and a demo that runs entirely in the browser, so anyone can try it without signing up.
+FlowTrack is a personal finance app. It reads bank statements (PDF, OFX or CSV), categorizes every expense in three layers (fixed rules for known merchants, the user's merchant cache, and Claude Haiku only for what is left) and turns the month into budgets, goals, a cash-flow projection and reports you can export. It has a FastAPI backend on Supabase, a React frontend, and a demo that runs entirely in the browser, with the AI simulated, so anyone can try it without signing up.
 
 [![Backend tests](https://github.com/alyssom-fernandes/FlowTrack/actions/workflows/test.yml/badge.svg)](https://github.com/alyssom-fernandes/FlowTrack/actions/workflows/test.yml)
 [![E2E tests](https://github.com/alyssom-fernandes/FlowTrack/actions/workflows/e2e.yml/badge.svg)](https://github.com/alyssom-fernandes/FlowTrack/actions/workflows/e2e.yml)
@@ -12,9 +14,7 @@ FlowTrack is a personal finance app. It reads bank statements (PDF, OFX or CSV),
 ![Theme](https://img.shields.io/badge/theme-light_and_dark-9D2449?style=flat-square)
 ![License](https://img.shields.io/badge/license-MIT-blue?style=flat-square)
 
-**Live demo: [flowtrack-afn.vercel.app](https://flowtrack-afn.vercel.app)** · This README is also available in [Portuguese](README.pt-br.md).
-
-**Case study:** [how it was built and why, with links to the code](https://alyssom-fernandes.github.io/portfolio/en/projetos/flowtrack/) on my portfolio.
+**Quality:** 259 backend tests (pytest), 8 frontend unit tests and 21 end-to-end scenarios run on a desktop and a phone viewport (42 Playwright runs), all on every push. The backend is linted with ruff, and the architecture decisions are written down in [`docs/adr`](docs/adr).
 
 ## In 30 seconds
 
@@ -30,11 +30,11 @@ In the demo the AI is simulated: categories come from local rules with example c
 
 Captured from the demo, in English.
 
-| Dashboard, dark theme | Transactions, light theme |
+| Importing a statement, dark theme | Transactions, light theme |
 |---|---|
-| ![Dashboard in the dark theme: the month's money flow from income to categories, how much can still be spent and the alerts](docs/telas/en/dashboard-dark.png) | ![Transactions in the light theme, grouped by day, with AI categorization badges](docs/telas/en/transactions-light.png) |
-| **Reports, light theme** | **Importing a statement, dark theme** |
-| ![Reports in the light theme: the period's surplus and where the money went, from income sources to categories](docs/telas/en/reports-light.png) | ![Import preview of a PDF statement, with the suggested category and its confidence on each line](docs/telas/en/import-dark.png) |
+| ![Import preview of a PDF statement, with the suggested category and its confidence on each line](docs/telas/en/import-dark.png) | ![Transactions in the light theme, grouped by day, with AI categorization badges](docs/telas/en/transactions-light.png) |
+| **Dashboard, dark theme** | **Reports, light theme** |
+| ![Dashboard in the dark theme: the month's money flow from income to categories, how much can still be spent and the alerts](docs/telas/en/dashboard-dark.png) | ![Reports in the light theme: the period's surplus and where the money went, from income sources to categories](docs/telas/en/reports-light.png) |
 | **Budgets, dark theme** | **Sign in, with the demo first** |
 | ![Monthly budgets by category measured against the pace of the month, one status per line](docs/telas/en/budgets-dark.png) | ![Sign-in screen with a live preview of the product](docs/telas/en/login-dark.png) |
 
@@ -46,7 +46,7 @@ Captured from the demo, in English.
 
 ## Features
 
-- **Statement import.** PDF statements from Nubank, Sicredi, Mercado Pago and Will Bank, plus OFX from any bank and CSV with column mapping. Every import is previewed before it is saved, PDF and OFX lines come with a suggested category (fixed rules, no AI) that can be changed, and duplicates are skipped.
+- **Statement import.** PDF statements from four Brazilian banks (Nubank, Sicredi, Mercado Pago and Will Bank), plus OFX from any bank and CSV with column mapping. Every import is previewed before it is saved, PDF and OFX lines come with a suggested category (fixed rules, no AI) that can be changed, and duplicates are skipped.
 - **AI categorization in three layers.** Fixed rules for known merchants first, then the user's merchant cache, then Claude Haiku for what is left. Each transaction shows how it was categorized and with what confidence; anything without a category or below 85% confidence is gathered in **To review**.
 - **Dashboard.** The month's money flow (income split into spending categories and what was left), compared with the same days of last month; how much can still be spent at the pace of the budgets; a 30-day balance projection from recurring payments and installments; net worth over 12 months; the budgets that need attention first; alerts grouped by subject, each with an action; and a short monthly summary written by AI. Amounts can be hidden with one click.
 - **Transactions.** Month by month, grouped by day with daily totals, filter chips (account, category, type, tag, period) and search, installments ("5/10"), recurring payments, tags, transfers between accounts, inline categorization and a **To review** mode. Each category keeps the same color on every screen and in the exports.
@@ -82,7 +82,7 @@ graph LR
   Worker --> AI
 ```
 
-- **The demo needs no server.** In demo mode the Axios client swaps its transport for an in-memory implementation of the same API, with the same rules (balances, goals, budgets, alerts, projections, undo). The public demo can never go down because a free database fell asleep. See [ADR 0006](docs/adr/0006-in-browser-demo.md).
+- **The demo needs no server.** In demo mode the Axios client swaps its transport for an in-memory implementation of the same API, with the same rules (balances, goals, budgets, alerts, projections, undo). The public demo does not depend on a deployed backend or database, so it never waits for a free database to wake up. See [ADR 0006](docs/adr/0006-in-browser-demo.md).
 - **No UI framework.** The design system is plain CSS tokens and a small set of components (`frontend/src/components`), with every chart drawn as SVG by hand and colors checked for color-vision deficiency.
 - **Security.** The API validates Supabase JWTs itself (fixed algorithms, audience and expiry) and checks the owner of every account and category before writing; Row Level Security keeps direct database access read-only; the web app ships a Content-Security-Policy without inline scripts; rate limits count per user. Details in [SECURITY.md](SECURITY.md).
 - **Exports without heavy dependencies.** The Excel writer is about 200 lines (real `.xlsx`, with formats, frozen header and filters); the PDF is drawn with jsPDF and only loaded when someone exports.
@@ -143,13 +143,13 @@ The root `vercel.json` sets the web app's security headers. Its Content-Security
 ### Tests
 
 ```bash
-# Backend: 259 tests (pytest)
-cd backend && .venv\Scripts\python -m pytest tests -q
+# Backend: 259 tests (pytest), with the virtual environment from step 3 active
+cd backend && python -m pytest tests -q
 
 # Frontend: 8 unit tests (node --test, no extra dependency): CSV export and the offline queue
 cd frontend && npm test
 
-# End to end: 21 scenarios on a desktop and a phone viewport (Playwright, against a local build of the demo)
+# End to end: 21 scenarios on a desktop and a phone viewport, 42 runs (Playwright, against a local build of the demo)
 npm install && npx playwright install chromium && npm run e2e
 ```
 
